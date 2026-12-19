@@ -1,639 +1,561 @@
 
 "use strict";
 
-/* ==========================================
-   MANGAVERSE AI — CONFIGURATION
-========================================== */
+/* =========================================
+   MANGAVERSE AI — TABLEAU DE BORD
+   Authentification, projets et statistiques
+========================================= */
 
 const STORAGE_KEYS = {
-    projects: "mangaverse_projects",
-    characters: "mangaverse_characters",
-    stories: "mangaverse_stories",
-    worlds: "mangaverse_worlds",
-    chapters: "mangaverse_chapters",
-    panels: "mangaverse_panels"
+  projects: "mangaverse_projects",
+  characters: "mangaverse_characters",
+  stories: "mangaverse_stories",
+  worlds: "mangaverse_worlds",
+  chapters: "mangaverse_chapters",
+  panels: "mangaverse_panels"
 };
 
 const AUTH_KEYS = {
-    accessToken: "mangaverse_access_token",
-    refreshToken: "mangaverse_refresh_token"
+  access: "mangaverse_access_token",
+  refresh: "mangaverse_refresh_token"
 };
 
-/* ==========================================
-   STOCKAGE LOCAL
-========================================== */
+const API = {
+  register: "/api/auth/register",
+  login: "/api/auth/login",
+  me: "/api/auth/me",
+  logout: "/api/auth/logout"
+};
 
-function getStoredData(key) {
-    try {
-        const data = JSON.parse(localStorage.getItem(key));
-        return Array.isArray(data) ? data : [];
-    } catch (error) {
-        console.error("Erreur de lecture :", error);
-        return [];
-    }
+let currentUser = null;
+let authMode = "login";
+
+/* ---------- OUTILS ---------- */
+
+function getElement(id) {
+  return document.getElementById(id);
 }
 
-function saveStoredData(key, data) {
-    try {
-        localStorage.setItem(key, JSON.stringify(data));
-        return true;
-    } catch (error) {
-        console.error("Erreur de sauvegarde :", error);
-        return false;
-    }
+function readStorage(key) {
+  try {
+    const value = localStorage.getItem(key);
+    return value ? JSON.parse(value) : [];
+  } catch (error) {
+    console.warn("Donnée locale illisible :", key);
+    return [];
+  }
 }
 
-/* ==========================================
-   STATISTIQUES
-========================================== */
-
-function updateStatistics() {
-    const values = {
-        projectCount: STORAGE_KEYS.projects,
-        characterCount: STORAGE_KEYS.characters,
-        storyCount: STORAGE_KEYS.stories
-    };
-
-    Object.entries(values).forEach(([elementId, key]) => {
-        const element = document.getElementById(elementId);
-
-        if (element) {
-            element.textContent = getStoredData(key).length;
-        }
-    });
+function getArray(key) {
+  const value = readStorage(key);
+  return Array.isArray(value) ? value : [];
 }
 
-/* ==========================================
-   AFFICHAGE DES PROJETS
-========================================== */
-
-function displayProjects() {
-    const container = document.getElementById("projectsContainer");
-
-    if (!container) return;
-
-    const projects = getStoredData(STORAGE_KEYS.projects);
-
-    container.replaceChildren();
-
-    if (!projects.length) {
-        const message = document.createElement("div");
-
-        message.className = "empty-projects";
-
-        message.innerHTML = `
-            <div class="empty-icon">✧</div>
-            <h3>Aucun projet pour le moment</h3>
-            <p>Ton prochain grand univers commence ici.</p>
-            <a href="studio.html" class="secondary-button">
-                Créer mon premier projet
-            </a>
-        `;
-
-        container.appendChild(message);
-        return;
-    }
-
-    projects.slice(-6).reverse().forEach(project => {
-        const card = document.createElement("article");
-        card.className = "stat-card project-card";
-
-        const title = document.createElement("h3");
-        title.textContent = project.title || "Projet sans titre";
-
-        const type = document.createElement("p");
-        type.textContent = project.type || "Manga";
-
-        const description = document.createElement("p");
-        description.textContent =
-            project.description || "Aucune description.";
-
-        const link = document.createElement("a");
-
-        link.href = `editor.html?id=${encodeURIComponent(project.id || "")}`;
-        link.className = "view-all";
-        link.textContent = "Modifier le projet →";
-
-        card.append(title, type, description, link);
-
-        container.appendChild(card);
-    });
+function saveToken(key, value) {
+  if (value) {
+    localStorage.setItem(key, value);
+  }
 }
 
-/* ==========================================
-   OUTILS API
-========================================== */
+function clearTokens() {
+  localStorage.removeItem(AUTH_KEYS.access);
+  localStorage.removeItem(AUTH_KEYS.refresh);
+}
+
+function showToast(message) {
+  const toast = getElement("toast");
+  if (!toast) return;
+
+  toast.textContent = message;
+  toast.hidden = false;
+
+  window.clearTimeout(showToast.timer);
+  showToast.timer = window.setTimeout(() => {
+    toast.hidden = true;
+  }, 3500);
+}
 
 async function apiRequest(url, options = {}) {
-    const response = await fetch(url, {
-        ...options,
-        headers: {
-            "Content-Type": "application/json",
-            ...(options.headers || {})
-        }
-    });
+  const token = localStorage.getItem(AUTH_KEYS.access);
 
-    let data = {};
+  const headers = {
+    "Content-Type": "application/json",
+    ...(options.headers || {})
+  };
 
-    try {
-        data = await response.json();
-    } catch {
-        data = {};
-    }
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
 
-    if (!response.ok) {
-        throw new Error(
-            data.message ||
-            data.error ||
-            "Une erreur est survenue. Réessaie."
-        );
-    }
+  const response = await fetch(url, {
+    ...options,
+    headers
+  });
 
-    return data;
+  let data = {};
+
+  try {
+    data = await response.json();
+  } catch {
+    throw new Error("Le serveur a renvoyé une réponse invalide.");
+  }
+
+  if (!response.ok || data.success === false) {
+    throw new Error(
+      data.message ||
+      data.error ||
+      `Erreur du serveur (${response.status}).`
+    );
+  }
+
+  return data;
 }
 
-function getAccessToken() {
-    return sessionStorage.getItem(AUTH_KEYS.accessToken);
+function extractUser(data) {
+  return data.user ||
+    data.data?.user ||
+    data.account ||
+    data.data ||
+    null;
 }
 
-function saveSession(data) {
-    if (data.access_token) {
-        sessionStorage.setItem(
-            AUTH_KEYS.accessToken,
-            data.access_token
-        );
-    }
-
-    if (data.refresh_token) {
-        sessionStorage.setItem(
-            AUTH_KEYS.refreshToken,
-            data.refresh_token
-        );
-    }
+function extractAccessToken(data) {
+  return data.accessToken ||
+    data.access_token ||
+    data.token ||
+    data.data?.accessToken ||
+    data.data?.access_token ||
+    data.data?.token ||
+    null;
 }
 
-function clearSession() {
-    sessionStorage.removeItem(AUTH_KEYS.accessToken);
-    sessionStorage.removeItem(AUTH_KEYS.refreshToken);
+function extractRefreshToken(data) {
+  return data.refreshToken ||
+    data.refresh_token ||
+    data.data?.refreshToken ||
+    data.data?.refresh_token ||
+    null;
 }
 
-/* ==========================================
-   FENÊTRE AUTHENTIFICATION
-========================================== */
-
-const authModal = document.getElementById("authModal");
-
-function showAuthMessage(message, type = "error") {
-    const element = document.getElementById("authMessage");
-
-    if (!element) return;
-
-    element.textContent = message;
-    element.className = `auth-message ${type}`;
-    element.hidden = false;
-}
-
-function clearAuthMessage() {
-    const element = document.getElementById("authMessage");
-
-    if (!element) return;
-
-    element.textContent = "";
-    element.hidden = true;
-}
+/* ---------- MODALE D'AUTHENTIFICATION ---------- */
 
 function openAuthModal(mode = "login") {
-    if (!authModal) return;
+  const modal = getElement("authModal");
+  if (!modal) return;
 
-    authModal.hidden = false;
-    authModal.classList.add("active", "show");
+  modal.hidden = false;
+  setAuthMode(mode);
 
-    setAuthMode(mode);
+  const firstInput = mode === "register"
+    ? getElement("registerUsername")
+    : getElement("loginEmail");
+
+  if (firstInput) firstInput.focus();
 }
 
 function closeAuthModal() {
-    if (!authModal) return;
+  const modal = getElement("authModal");
+  if (modal) modal.hidden = true;
 
-    authModal.classList.remove("active", "show");
-    authModal.hidden = true;
-
-    clearAuthMessage();
+  const message = getElement("authMessage");
+  if (message) message.textContent = "";
 }
 
 function setAuthMode(mode) {
-    const registerForm = document.getElementById("registerForm");
-    const loginForm = document.getElementById("loginForm");
+  authMode = mode;
 
-    const title = document.getElementById("authTitle");
-    const description = document.getElementById("authDescription");
-    const switchText = document.getElementById("authSwitchText");
-    const switchButton = document.getElementById("authSwitchBtn");
+  const registerForm = getElement("registerForm");
+  const loginForm = getElement("loginForm");
+  const title = getElement("authTitle");
+  const description = getElement("authDescription");
+  const switchText = getElement("authSwitchText");
+  const switchButton = getElement("authSwitchBtn");
+  const message = getElement("authMessage");
 
-    const isRegister = mode === "register";
+  if (!registerForm || !loginForm) return;
 
-    if (registerForm) registerForm.hidden = !isRegister;
-    if (loginForm) loginForm.hidden = isRegister;
+  registerForm.hidden = mode !== "register";
+  loginForm.hidden = mode !== "login";
 
-    if (title) {
-        title.textContent = isRegister
-            ? "Créer un compte"
-            : "Bienvenue sur MangaVerse AI";
-    }
+  if (message) message.textContent = "";
 
+  if (mode === "register") {
+    if (title) title.textContent = "Créer ton compte";
     if (description) {
-        description.textContent = isRegister
-            ? "Rejoins MangaVerse AI et commence à créer."
-            : "Connecte-toi pour retrouver tes projets.";
+      description.textContent =
+        "Inscris-toi gratuitement pour commencer tes créations.";
     }
-
-    if (switchText) {
-        switchText.textContent = isRegister
-            ? "Tu as déjà un compte ?"
-            : "Tu n'as pas encore de compte ?";
+    if (switchText) switchText.textContent = "Tu as déjà un compte ?";
+    if (switchButton) switchButton.textContent = "Se connecter";
+  } else {
+    if (title) title.textContent = "Bienvenue !";
+    if (description) {
+      description.textContent =
+        "Connecte-toi pour retrouver tes créations.";
     }
-
-    if (switchButton) {
-        switchButton.textContent = isRegister
-            ? "Se connecter"
-            : "Créer un compte";
-    }
-
-    clearAuthMessage();
+    if (switchText) switchText.textContent = "Tu n'as pas encore de compte ?";
+    if (switchButton) switchButton.textContent = "S'inscrire";
+  }
 }
 
-/* ==========================================
-   AFFICHAGE UTILISATEUR
-========================================== */
+function setAuthMessage(message, isError = false) {
+  const element = getElement("authMessage");
+  if (!element) return;
 
-function displayUser(user) {
-    if (!user) return;
-
-    const username =
-        user.user_metadata?.username ||
-        user.username ||
-        user.email?.split("@")[0] ||
-        "Utilisateur";
-
-    const avatar = username.charAt(0).toUpperCase();
-
-    const sidebarUsername =
-        document.getElementById("sidebarUsername");
-
-    const userAvatar =
-        document.getElementById("userAvatar");
-
-    const topAvatar =
-        document.getElementById("topAvatar");
-
-    const sidebarPlan =
-        document.getElementById("sidebarPlan");
-
-    if (sidebarUsername) {
-        sidebarUsername.textContent = username;
-    }
-
-    if (userAvatar) {
-        userAvatar.textContent = avatar;
-    }
-
-    if (topAvatar) {
-        topAvatar.textContent = avatar;
-    }
-
-    if (sidebarPlan) {
-        sidebarPlan.textContent = "Plan gratuit";
-    }
-
-    const openLoginBtn = document.getElementById("openLoginBtn");
-    const openRegisterBtn = document.getElementById("openRegisterBtn");
-
-    if (openLoginBtn) openLoginBtn.hidden = true;
-    if (openRegisterBtn) openRegisterBtn.hidden = true;
-
-    const logoutBtn = document.getElementById("logoutBtn");
-
-    if (logoutBtn) logoutBtn.hidden = false;
-
-    closeAuthModal();
+  element.textContent = message;
+  element.style.color = isError ? "#ff8e9b" : "#b9a0ff";
 }
+
+/* ---------- AFFICHAGE DU COMPTE ---------- */
 
 function displayGuest() {
-    const sidebarUsername =
-        document.getElementById("sidebarUsername");
+  currentUser = null;
 
-    const userAvatar =
-        document.getElementById("userAvatar");
+  const username = getElement("sidebarUsername");
+  const plan = getElement("sidebarPlan");
+  const avatar = getElement("userAvatar");
+  const topAvatar = getElement("topAvatar");
+  const logoutButton = getElement("logoutBtn");
+  const loginButton = getElement("openLoginBtn");
+  const registerButton = getElement("openRegisterBtn");
 
-    const topAvatar =
-        document.getElementById("topAvatar");
+  if (username) username.textContent = "Mon compte";
+  if (plan) plan.textContent = "Accès gratuit";
+  if (avatar) avatar.textContent = "U";
+  if (topAvatar) topAvatar.textContent = "U";
 
-    const sidebarPlan =
-        document.getElementById("sidebarPlan");
-
-    if (sidebarUsername) {
-        sidebarUsername.textContent = "Visiteur";
-    }
-
-    if (userAvatar) userAvatar.textContent = "?";
-    if (topAvatar) topAvatar.textContent = "?";
-
-    if (sidebarPlan) {
-        sidebarPlan.textContent = "Non connecté";
-    }
-
-    const openLoginBtn = document.getElementById("openLoginBtn");
-    const openRegisterBtn = document.getElementById("openRegisterBtn");
-    const logoutBtn = document.getElementById("logoutBtn");
-
-    if (openLoginBtn) openLoginBtn.hidden = false;
-    if (openRegisterBtn) openRegisterBtn.hidden = false;
-    if (logoutBtn) logoutBtn.hidden = true;
+  if (logoutButton) logoutButton.hidden = true;
+  if (loginButton) loginButton.hidden = false;
+  if (registerButton) registerButton.hidden = false;
 }
 
-/* ==========================================
-   INSCRIPTION
-========================================== */
+function displayUser(user) {
+  currentUser = user || {};
+
+  const name =
+    currentUser.username ||
+    currentUser.name ||
+    currentUser.displayName ||
+    currentUser.email?.split("@")[0] ||
+    "Utilisateur";
+
+  const initial = name.trim().charAt(0).toUpperCase() || "U";
+
+  const username = getElement("sidebarUsername");
+  const plan = getElement("sidebarPlan");
+  const avatar = getElement("userAvatar");
+  const topAvatar = getElement("topAvatar");
+  const logoutButton = getElement("logoutBtn");
+  const loginButton = getElement("openLoginBtn");
+  const registerButton = getElement("openRegisterBtn");
+
+  if (username) username.textContent = name;
+  if (plan) plan.textContent = "Accès gratuit";
+  if (avatar) avatar.textContent = initial;
+  if (topAvatar) topAvatar.textContent = initial;
+
+  if (logoutButton) logoutButton.hidden = false;
+  if (loginButton) loginButton.hidden = true;
+  if (registerButton) registerButton.hidden = true;
+
+  closeAuthModal();
+}
+
+/* ---------- INSCRIPTION ---------- */
 
 async function handleRegister(event) {
-    event.preventDefault();
+  event.preventDefault();
 
-    const username =
-        document.getElementById("registerUsername")?.value.trim();
+  const form = event.currentTarget;
+  const button = form.querySelector('button[type="submit"]');
 
-    const email =
-        document.getElementById("registerEmail")?.value.trim();
+  const username = getElement("registerUsername")?.value.trim();
+  const email = getElement("registerEmail")?.value.trim();
+  const password = getElement("registerPassword")?.value;
 
-    const password =
-        document.getElementById("registerPassword")?.value;
+  if (!username || !email || !password) {
+    setAuthMessage("Remplis tous les champs.", true);
+    return;
+  }
 
-    if (!username || !email || !password) {
-        showAuthMessage("Remplis tous les champs.");
-        return;
+  if (username.length < 3) {
+    setAuthMessage("Le nom doit contenir au moins 3 caractères.", true);
+    return;
+  }
+
+  if (password.length < 12) {
+    setAuthMessage("Le mot de passe doit contenir au moins 12 caractères.", true);
+    return;
+  }
+
+  button.disabled = true;
+  button.textContent = "Création du compte...";
+
+  try {
+    const data = await apiRequest(API.register, {
+      method: "POST",
+      body: JSON.stringify({ username, email, password })
+    });
+
+    const accessToken = extractAccessToken(data);
+    const refreshToken = extractRefreshToken(data);
+    const user = extractUser(data);
+
+    if (accessToken) saveToken(AUTH_KEYS.access, accessToken);
+    if (refreshToken) saveToken(AUTH_KEYS.refresh, refreshToken);
+
+    if (accessToken && user) {
+      displayUser(user);
+      showToast("Ton compte a été créé avec succès !");
+    } else {
+      setAuthMode("login");
+      setAuthMessage(
+        data.message ||
+        "Compte créé. Vérifie ton adresse e-mail si une confirmation est demandée, puis connecte-toi."
+      );
     }
-
-    if (password.length < 12) {
-        showAuthMessage(
-            "Le mot de passe doit contenir au moins 12 caractères."
-        );
-        return;
-    }
-
-    const button = document.querySelector(
-        "#registerForm button[type='submit']"
-    );
-
-    if (button) button.disabled = true;
-
-    try {
-        const data = await apiRequest("/api/auth/register", {
-            method: "POST",
-            body: JSON.stringify({
-                username,
-                email,
-                password
-            })
-        });
-
-        if (data.access_token) {
-            saveSession(data);
-
-            const user = data.user || data.data?.user;
-
-            if (user) {
-                displayUser(user);
-            }
-        } else {
-            showAuthMessage(
-                "Inscription réussie ! Vérifie ton adresse e-mail si une confirmation est demandée.",
-                "success"
-            );
-        }
-
-    } catch (error) {
-        showAuthMessage(error.message);
-    } finally {
-        if (button) button.disabled = false;
-    }
+  } catch (error) {
+    setAuthMessage(error.message || "Impossible de créer le compte.", true);
+  } finally {
+    button.disabled = false;
+    button.textContent = "Créer mon compte";
+  }
 }
 
-/* ==========================================
-   CONNEXION
-========================================== */
+/* ---------- CONNEXION ---------- */
 
 async function handleLogin(event) {
-    event.preventDefault();
+  event.preventDefault();
 
-    const email =
-        document.getElementById("loginEmail")?.value.trim();
+  const form = event.currentTarget;
+  const button = form.querySelector('button[type="submit"]');
 
-    const password =
-        document.getElementById("loginPassword")?.value;
+  const email = getElement("loginEmail")?.value.trim();
+  const password = getElement("loginPassword")?.value;
 
-    if (!email || !password) {
-        showAuthMessage("Entre ton adresse e-mail et ton mot de passe.");
-        return;
+  if (!email || !password) {
+    setAuthMessage("Entre ton adresse e-mail et ton mot de passe.", true);
+    return;
+  }
+
+  button.disabled = true;
+  button.textContent = "Connexion...";
+
+  try {
+    const data = await apiRequest(API.login, {
+      method: "POST",
+      body: JSON.stringify({ email, password })
+    });
+
+    const accessToken = extractAccessToken(data);
+    const refreshToken = extractRefreshToken(data);
+    const user = extractUser(data);
+
+    if (!accessToken) {
+      throw new Error(
+        data.message ||
+        "Le serveur n'a pas fourni de jeton de connexion."
+      );
     }
 
-    const button = document.querySelector(
-        "#loginForm button[type='submit']"
-    );
+    saveToken(AUTH_KEYS.access, accessToken);
+    if (refreshToken) saveToken(AUTH_KEYS.refresh, refreshToken);
 
-    if (button) button.disabled = true;
+    let account = user;
 
-    try {
-        const data = await apiRequest("/api/auth/login", {
-            method: "POST",
-            body: JSON.stringify({
-                email,
-                password
-            })
-        });
-
-        saveSession(data);
-
-        const user = data.user || data.data?.user;
-
-        if (!user) {
-            throw new Error(
-                "Connexion effectuée, mais les informations utilisateur sont absentes."
-            );
-        }
-
-        displayUser(user);
-
-    } catch (error) {
-        showAuthMessage(error.message);
-    } finally {
-        if (button) button.disabled = false;
+    if (!account) {
+      const profile = await apiRequest(API.me, { method: "GET" });
+      account = extractUser(profile) || profile;
     }
+
+    displayUser(account);
+    showToast("Connexion réussie !");
+    updateDashboard();
+  } catch (error) {
+    clearTokens();
+    setAuthMessage(error.message || "Connexion impossible.", true);
+  } finally {
+    button.disabled = false;
+    button.textContent = "Se connecter";
+  }
 }
 
-/* ==========================================
-   VÉRIFICATION DE SESSION
-========================================== */
+/* ---------- DÉCONNEXION ---------- */
+
+async function handleLogout() {
+  const token = localStorage.getItem(AUTH_KEYS.access);
+
+  try {
+    if (token) {
+      await apiRequest(API.logout, { method: "POST" });
+    }
+  } catch (error) {
+    console.warn("Déconnexion serveur :", error.message);
+  } finally {
+    clearTokens();
+    displayGuest();
+    showToast("Tu es déconnecté.");
+  }
+}
+
+/* ---------- VÉRIFICATION DE SESSION ---------- */
 
 async function checkAuthSession() {
-    const token = getAccessToken();
+  const token = localStorage.getItem(AUTH_KEYS.access);
 
-    if (!token) {
-        displayGuest();
-        return;
-    }
+  if (!token) {
+    displayGuest();
+    return;
+  }
 
-    try {
-        const data = await apiRequest("/api/auth/me", {
-            method: "GET",
-            headers: {
-                Authorization: `Bearer ${token}`
-            }
-        });
+  try {
+    const data = await apiRequest(API.me, { method: "GET" });
+    const user = extractUser(data) || data;
 
-        const user = data.user || data.data?.user;
-
-        if (!user) {
-            throw new Error("Session invalide.");
-        }
-
-        displayUser(user);
-
-    } catch (error) {
-        console.warn("Session expirée :", error.message);
-
-        clearSession();
-        displayGuest();
-    }
+    displayUser(user);
+  } catch (error) {
+    console.warn("Session non valide :", error.message);
+    clearTokens();
+    displayGuest();
+  }
 }
 
-/* ==========================================
-   DÉCONNEXION
-========================================== */
+/* ---------- PROJETS ET STATISTIQUES ---------- */
 
-async function logout() {
-    const accessToken = getAccessToken();
+function updateDashboard() {
+  const projects = getArray(STORAGE_KEYS.projects);
+  const characters = getArray(STORAGE_KEYS.characters);
+  const stories = getArray(STORAGE_KEYS.stories);
 
-    const refreshToken =
-        sessionStorage.getItem(AUTH_KEYS.refreshToken);
+  const projectCount = getElement("projectCount");
+  const characterCount = getElement("characterCount");
+  const storyCount = getElement("storyCount");
 
-    try {
-        if (accessToken) {
-            await apiRequest("/api/auth/logout", {
-                method: "POST",
-                body: JSON.stringify({
-                    access_token: accessToken,
-                    refresh_token: refreshToken
-                })
-            });
-        }
-    } catch (error) {
-        console.error("Erreur de déconnexion :", error);
-    } finally {
-        clearSession();
-        displayGuest();
-    }
+  if (projectCount) projectCount.textContent = projects.length;
+  if (characterCount) characterCount.textContent = characters.length;
+  if (storyCount) storyCount.textContent = stories.length;
+
+  renderRecentProjects(projects);
 }
 
-/* ==========================================
-   ÉVÉNEMENTS AUTHENTIFICATION
-========================================== */
+function renderRecentProjects(projects) {
+  const container = getElement("projectsContainer");
+  if (!container) return;
 
-function initializeAuthentication() {
-    const openLoginBtn = document.getElementById("openLoginBtn");
-    const openRegisterBtn = document.getElementById("openRegisterBtn");
+  container.replaceChildren();
 
-    const closeAuthBtn = document.getElementById("closeAuthBtn");
-    const switchButton = document.getElementById("authSwitchBtn");
+  if (!projects.length) {
+    const empty = document.createElement("div");
+    empty.className = "empty-projects";
 
-    const registerForm = document.getElementById("registerForm");
-    const loginForm = document.getElementById("loginForm");
+    const icon = document.createElement("div");
+    icon.className = "empty-icon";
+    icon.textContent = "✧";
 
-    const logoutBtn = document.getElementById("logoutBtn");
+    const title = document.createElement("h3");
+    title.textContent = "Aucun projet pour le moment";
 
-    if (openLoginBtn) {
-        openLoginBtn.addEventListener("click", () => {
-            openAuthModal("login");
-        });
-    }
+    const description = document.createElement("p");
+    description.textContent = "Ton prochain grand univers commence ici.";
 
-    if (openRegisterBtn) {
-        openRegisterBtn.addEventListener("click", () => {
-            openAuthModal("register");
-        });
-    }
+    const link = document.createElement("a");
+    link.href = "studio.html";
+    link.className = "secondary-button";
+    link.textContent = "Créer mon premier projet";
 
-    if (closeAuthBtn) {
-        closeAuthBtn.addEventListener("click", closeAuthModal);
-    }
+    empty.append(icon, title, description, link);
+    container.appendChild(empty);
+    return;
+  }
 
-    if (switchButton) {
-        switchButton.addEventListener("click", () => {
-            const registerForm = document.getElementById("registerForm");
+  const list = document.createElement("div");
+  list.className = "project-list";
 
-            setAuthMode(
-                registerForm?.hidden ? "register" : "login"
-            );
-        });
-    }
+  projects.slice(-5).reverse().forEach(project => {
+    const item = document.createElement("article");
+    item.className = "project-item";
 
-    if (registerForm) {
-        registerForm.addEventListener("submit", handleRegister);
-    }
+    const icon = document.createElement("div");
+    icon.className = "project-item-icon";
+    icon.textContent = "✦";
 
-    if (loginForm) {
-        loginForm.addEventListener("submit", handleLogin);
-    }
+    const info = document.createElement("div");
+    info.className = "project-item-info";
 
-    if (logoutBtn) {
-        logoutBtn.addEventListener("click", logout);
-    }
+    const title = document.createElement("strong");
+    title.textContent =
+      project.title ||
+      project.name ||
+      project.projectName ||
+      "Projet sans titre";
 
-    if (authModal) {
-        authModal.addEventListener("click", event => {
-            if (event.target === authModal) {
-                closeAuthModal();
-            }
-        });
-    }
+    const details = document.createElement("small");
+    details.textContent = project.type
+      ? `Format : ${formatProjectType(project.type)}`
+      : "Projet MangaVerse AI";
 
-    checkAuthSession();
+    const link = document.createElement("a");
+    link.className = "project-open";
+    link.href = "studio.html";
+    link.textContent = "Ouvrir →";
+    link.setAttribute("aria-label", "Ouvrir ce projet dans le studio");
+
+    info.append(title, details);
+    item.append(icon, info, link);
+    list.appendChild(item);
+  });
+
+  container.appendChild(list);
 }
 
-/* ==========================================
-   INITIALISATION DU TABLEAU DE BORD
-========================================== */
+function formatProjectType(type) {
+  const types = {
+    manga: "Manga",
+    book: "Livre",
+    film: "Film",
+    series: "Série"
+  };
+
+  return types[type] || type;
+}
+
+/* ---------- INITIALISATION ---------- */
 
 function initializeDashboard() {
-    updateStatistics();
-    displayProjects();
+  getElement("openLoginBtn")?.addEventListener("click", () => {
+    openAuthModal("login");
+  });
 
-    const exploreButton = document.getElementById("exploreBtn");
+  getElement("openRegisterBtn")?.addEventListener("click", () => {
+    openAuthModal("register");
+  });
 
-    if (exploreButton) {
-        exploreButton.addEventListener("click", () => {
-            window.location.href = "studio.html";
-        });
-    }
+  getElement("closeAuthBtn")?.addEventListener("click", closeAuthModal);
 
-    initializeAuthentication();
+  getElement("authSwitchBtn")?.addEventListener("click", () => {
+    setAuthMode(authMode === "login" ? "register" : "login");
+  });
+
+  getElement("authModal")?.addEventListener("click", event => {
+    if (event.target === event.currentTarget) closeAuthModal();
+  });
+
+  getElement("registerForm")?.addEventListener("submit", handleRegister);
+  getElement("loginForm")?.addEventListener("submit", handleLogin);
+  getElement("logoutBtn")?.addEventListener("click", handleLogout);
+
+  getElement("notificationsBtn")?.addEventListener("click", () => {
+    showToast("Tu n'as pas encore de nouvelle notification.");
+  });
+
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape") closeAuthModal();
+  });
+
+  updateDashboard();
+  checkAuthSession();
 }
-
-/* ==========================================
-   DÉMARRAGE
-========================================== */
 
 document.addEventListener("DOMContentLoaded", initializeDashboard);
 
-/* ==========================================
-   API PUBLIQUE MANGAVERSE
-========================================== */
 
-window.MangaVerse = {
-    STORAGE_KEYS,
-    getStoredData,
-    saveStoredData,
-    updateStatistics,
-    displayProjects,
-    openAuthModal,
-    closeAuthModal,
-    checkAuthSession,
-    logout
-};
