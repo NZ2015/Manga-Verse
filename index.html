@@ -2,757 +2,669 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <meta name="description" content="MangaVerse AI : crée gratuitement tes mangas, livres, films et séries avec l'intelligence artificielle.">
-
-    <title>MangaVerse AI | Studio créatif</title>
-
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-
-    <link rel="stylesheet" href="css/style.css">
-    <script src="js/script.js" defer></script>
-
-    <style>
-        :root {
-            --bg: #090812;
-            --panel: #12111f;
-            --panel2: #19172a;
-            --purple: #9565ff;
-            --pink: #e879f9;
-            --text: #f8f7ff;
-            --muted: #a6a2ba;
-            --border: rgba(255,255,255,.09);
-        }
-
-        * { box-sizing: border-box; }
-
-        body {
-            margin: 0;
-            background: var(--bg);
-            color: var(--text);
-            font-family: Inter, sans-serif;
-        }
-
-        a { color: inherit; text-decoration: none; }
-
-        .app-container {
-            display: flex;
-            min-height: 100vh;
-        }
-
-        .sidebar {
-            width: 260px;
-            min-width: 260px;
-            padding: 27px 18px;
-            background: #100e1b;
-            border-right: 1px solid var(--border);
-            display: flex;
-            flex-direction: column;
-        }
-
-        .logo, .auth-logo {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            font-size: 19px;
-            font-weight: 800;
-            margin-bottom: 42px;
-        }
-
-        .logo-icon {
-            width: 42px;
-            height: 42px;
-            display: grid;
-            place-items: center;
-            border-radius: 14px;
-            background: linear-gradient(135deg, var(--purple), var(--pink));
-            color: white;
-            font-size: 23px;
-            font-weight: 900;
-        }
-
-        .logo strong, .auth-logo strong { color: var(--pink); }
-
-        .nav-label {
-            color: #77718e;
-            font-size: 10px;
-            font-weight: 800;
-            letter-spacing: 1.5px;
-            margin: 24px 12px 12px;
-        }
-
-        .navigation { display: flex; flex-direction: column; }
-
-        .nav-link {
-            padding: 13px 14px;
-            margin: 3px 0;
-            border-radius: 11px;
-            color: var(--muted);
-            font-size: 13px;
-            font-weight: 600;
-            transition: .2s;
-        }
-
-        .nav-link span {
-            margin-right: 10px;
-            font-size: 17px;
-        }
-
-        .nav-link:hover, .nav-link.active {
-            color: white;
-            background: linear-gradient(90deg, rgba(149,101,255,.23), rgba(232,121,249,.08));
-        }
-
-        .sidebar-bottom { margin-top: auto; }
-
-        .free-card {
-            padding: 18px;
-            margin: 25px 0;
-            border: 1px solid rgba(149,101,255,.25);
-            border-radius: 15px;
-            background: linear-gradient(135deg, rgba(149,101,255,.16), rgba(232,121,249,.08));
-        }
-
-        .free-card h3 { font-size: 14px; margin: 0 0 8px; }
-        .free-card p { color: var(--muted); font-size: 12px; line-height: 1.6; margin: 0; }
-
-        .user-profile {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            padding: 13px 8px;
-            border-top: 1px solid var(--border);
-        }
-
-        .avatar, .top-avatar {
-            width: 37px;
-            height: 37px;
-            display: grid;
-            place-items: center;
-            border-radius: 50%;
-            background: linear-gradient(135deg, var(--purple), var(--pink));
-            font-weight: 800;
-        }
-
-        .user-info { display: flex; flex-direction: column; gap: 4px; }
-        .user-info strong { font-size: 12px; }
-        .user-info small { color: #a78bfa; font-size: 10px; }
-
-        .logout-button {
-            margin-left: auto;
-            color: white;
-            background: transparent;
-            border: 0;
-            cursor: pointer;
-            font-size: 19px;
-        }
-
-        .main-content {
-            flex: 1;
-            min-width: 0;
-            padding: 30px 4%;
-        }
-
-        .topbar {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 15px;
-            margin-bottom: 30px;
-        }
-
-        .breadcrumb { color: var(--muted); font-size: 11px; }
-        .topbar h2 { font-size: 22px; margin: 7px 0; }
-
-        .topbar-actions {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-        }
-
-        button, .primary-button, .secondary-button {
-            font-family: inherit;
-            cursor: pointer;
-            border: 0;
-            border-radius: 10px;
-            font-weight: 700;
-            font-size: 12px;
-            padding: 12px 17px;
-        }
-
-        .primary-button {
-            color: white;
-            background: linear-gradient(110deg, #8055ed, #b45cf4);
-            box-shadow: 0 5px 20px rgba(149,101,255,.2);
-        }
-
-        .secondary-button {
-            color: white;
-            background: var(--panel2);
-            border: 1px solid var(--border);
-        }
-
-        .icon-button {
-            background: var(--panel2);
-            color: white;
-            border: 1px solid var(--border);
-        }
-
-        .welcome-section {
-            min-height: 290px;
-            padding: 45px;
-            border-radius: 23px;
-            border: 1px solid rgba(149,101,255,.25);
-            background:
-                radial-gradient(circle at 85% 20%, rgba(232,121,249,.22), transparent 35%),
-                radial-gradient(circle at 70% 100%, rgba(109,76,255,.22), transparent 40%),
-                linear-gradient(120deg, #19152d, #211532);
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            overflow: hidden;
-        }
-
-        .welcome-content { max-width: 620px; }
-
-        .welcome-tag {
-            display: inline-block;
-            color: #d3baff;
-            background: rgba(149,101,255,.16);
-            border: 1px solid rgba(149,101,255,.25);
-            border-radius: 30px;
-            padding: 8px 13px;
-            font-size: 10px;
-            font-weight: 800;
-            letter-spacing: 1px;
-        }
-
-        .welcome-section h1 {
-            font-size: clamp(30px, 4vw, 48px);
-            line-height: 1.15;
-            margin: 20px 0 12px;
-            letter-spacing: -1.5px;
-        }
-
-        .welcome-section h1 span {
-            background: linear-gradient(90deg, #b69aff, #f0a3ff);
-            background-clip: text;
-            -webkit-background-clip: text;
-            color: transparent;
-        }
-
-        .welcome-section p {
-            color: #c1bbd3;
-            font-size: 13px;
-            line-height: 1.8;
-            max-width: 490px;
-        }
-
-        .welcome-section .primary-button {
-            display: inline-block;
-            margin-top: 15px;
-        }
-
-        .welcome-decoration {
-            width: 190px;
-            height: 190px;
-            display: grid;
-            place-items: center;
-            flex-shrink: 0;
-            margin: 20px;
-            border-radius: 50%;
-            background: radial-gradient(circle, rgba(232,121,249,.3), rgba(149,101,255,.08), transparent 70%);
-        }
-
-        .decoration-symbol {
-            font-size: 100px;
-            color: #d7baff;
-            text-shadow: 0 0 45px #a855f7;
-        }
-
-        .stats-grid {
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 15px;
-            margin: 25px 0 38px;
-        }
-
-        .stat-card {
-            background: var(--panel);
-            border: 1px solid var(--border);
-            border-radius: 15px;
-            padding: 20px;
-        }
-
-        .stat-icon {
-            width: 35px;
-            height: 35px;
-            display: grid;
-            place-items: center;
-            border-radius: 10px;
-            background: rgba(149,101,255,.17);
-            color: #c5a8ff;
-        }
-
-        .stat-card p { color: var(--muted); font-size: 11px; }
-        .stat-card h2 { font-size: 27px; margin: 8px 0; }
-        .stat-card small { color: #817b99; font-size: 10px; }
-
-        .section-heading {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            margin-bottom: 18px;
-        }
-
-        .section-heading h2 { font-size: 19px; margin: 0 0 7px; }
-        .section-heading p { color: var(--muted); font-size: 11px; margin: 0; }
-
-        .creation-grid {
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 15px;
-        }
-
-        .creation-card {
-            display: block;
-            padding: 23px;
-            min-height: 180px;
-            background: var(--panel);
-            border: 1px solid var(--border);
-            border-radius: 16px;
-            transition: .2s;
-        }
-
-        .creation-card:hover {
-            transform: translateY(-4px);
-            border-color: var(--purple);
-            background: var(--panel2);
-        }
-
-        .creation-icon {
-            width: 43px;
-            height: 43px;
-            display: grid;
-            place-items: center;
-            border-radius: 12px;
-            background: rgba(149,101,255,.17);
-            color: #d4baff;
-            font-size: 23px;
-        }
-
-        .creation-card h3 { font-size: 15px; margin: 17px 0 8px; }
-        .creation-card p { color: var(--muted); font-size: 11px; line-height: 1.6; }
-        .creation-card span { color: #bd9cff; font-size: 11px; font-weight: 700; }
-
-        .projects-section { margin-top: 42px; }
-
-        .view-all { color: #bd9cff; font-size: 11px; font-weight: 700; }
-
-        .projects-container {
-            background: var(--panel);
-            border: 1px solid var(--border);
-            border-radius: 16px;
-            padding: 25px;
-        }
-
-        .empty-projects { text-align: center; padding: 25px; }
-        .empty-icon { color: #b69aff; font-size: 38px; }
-        .empty-projects h3 { font-size: 15px; }
-        .empty-projects p { color: var(--muted); font-size: 11px; }
-
-        .footer {
-            padding: 30px 0 10px;
-            text-align: center;
-            color: #77718e;
-            font-size: 10px;
-        }
-
-        .auth-modal {
-            position: fixed;
-            inset: 0;
-            z-index: 1000;
-            background: rgba(0,0,0,.8);
-            display: grid;
-            place-items: center;
-            padding: 20px;
-        }
-
-        .auth-modal[hidden], form[hidden] { display: none !important; }
-
-        .auth-modal-content {
-            position: relative;
-            width: 100%;
-            max-width: 410px;
-            padding: 32px;
-            background: #171426;
-            border: 1px solid var(--border);
-            border-radius: 20px;
-        }
-
-        .auth-logo { margin-bottom: 20px; }
-        .auth-modal-content h2 { font-size: 23px; }
-        .auth-modal-content p { color: var(--muted); font-size: 12px; line-height: 1.6; }
-
-        .auth-modal-content label {
-            display: block;
-            margin: 17px 0 7px;
-            font-size: 11px;
-        }
-
-        .auth-modal-content input {
-            width: 100%;
-            padding: 13px;
-            color: white;
-            background: #0e0c18;
-            border: 1px solid var(--border);
-            border-radius: 9px;
-            outline: none;
-        }
-
-        .auth-modal-content input:focus { border-color: var(--purple); }
-
-        .auth-submit { width: 100%; margin-top: 22px; }
-
-        .close-modal {
-            position: absolute;
-            right: 15px;
-            top: 12px;
-            background: transparent;
-            color: white;
-            font-size: 25px;
-        }
-
-        .auth-switch { margin-top: 20px; text-align: center; }
-        .auth-switch button { background: transparent; color: #bd9cff; padding: 5px; }
-
-        @media(max-width: 1000px) {
-            .stats-grid, .creation-grid { grid-template-columns: repeat(2, 1fr); }
-            .welcome-decoration { width: 120px; }
-            .decoration-symbol { font-size: 70px; }
-        }
-
-        @media(max-width: 700px) {
-            .sidebar { width: 75px; min-width: 75px; padding: 18px 8px; }
-            .sidebar .logo { justify-content: center; }
-            .sidebar .logo > span:last-child,
-            .nav-label, .nav-link:not(.active),
-            .sidebar-bottom .free-card, .user-info { display: none; }
-            .nav-link { text-align: center; font-size: 0; padding: 14px 5px; }
-            .nav-link span { font-size: 19px; margin: 0; }
-            .user-profile { justify-content: center; flex-wrap: wrap; }
-            .main-content { padding: 20px 14px; }
-            .welcome-section { padding: 25px; }
-            .welcome-decoration { display: none; }
-            .topbar { align-items: flex-start; }
-            .topbar-actions { flex-wrap: wrap; justify-content: flex-end; }
-        }
-
-        @media(max-width: 430px) {
-            .stats-grid, .creation-grid { grid-template-columns: 1fr 1fr; gap: 9px; }
-            .stat-card, .creation-card { padding: 13px; }
-            .welcome-section h1 { font-size: 29px; }
-            .topbar h2 { font-size: 17px; }
-            .auth-button { padding: 9px; }
-        }
-    </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#090812">
+  <meta name="description" content="MangaVerse AI : imagine et crée gratuitement tes mangas, livres, films et séries.">
+  <title>MangaVerse AI | Tableau de bord</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <script src="js/script.js" defer></script>
+
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #090812;
+      --panel: #12111f;
+      --panel-light: #19172a;
+      --purple: #9565ff;
+      --pink: #e879f9;
+      --text: #f8f7ff;
+      --muted: #aaa5bd;
+      --border: rgba(255,255,255,.09);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(ellipse at 75% 0%, rgba(114,72,200,.12), transparent 35%),
+        var(--bg);
+      color: var(--text);
+      font-family: Inter, sans-serif;
+    }
+    a { color: inherit; text-decoration: none; }
+    button, input { font: inherit; }
+    button, a { -webkit-tap-highlight-color: transparent; }
+
+    .app-container { display: flex; min-height: 100vh; }
+
+    .sidebar {
+      position: sticky;
+      top: 0;
+      width: 258px;
+      min-width: 258px;
+      height: 100vh;
+      padding: 25px 17px;
+      display: flex;
+      flex-direction: column;
+      background: rgba(16,14,27,.96);
+      border-right: 1px solid var(--border);
+    }
+
+    .logo, .auth-logo {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      font-size: 18px;
+      font-weight: 800;
+    }
+    .logo { margin: 0 8px 38px; }
+    .logo strong, .auth-logo strong { color: var(--pink); }
+
+    .logo-icon {
+      width: 42px;
+      height: 42px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      border-radius: 14px;
+      background: linear-gradient(135deg,var(--purple),var(--pink));
+      box-shadow: 0 7px 25px rgba(149,101,255,.25);
+      color: white;
+      font-size: 22px;
+      font-weight: 900;
+    }
+
+    .nav-label {
+      margin: 23px 12px 10px;
+      color: #77718e;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 1.5px;
+    }
+    .navigation { display: flex; flex-direction: column; }
+    .nav-link {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 3px 0;
+      padding: 13px 14px;
+      border: 1px solid transparent;
+      border-radius: 11px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      transition: .2s ease;
+    }
+    .nav-link span { width: 20px; text-align: center; font-size: 17px; }
+    .nav-link:hover, .nav-link.active {
+      color: white;
+      border-color: rgba(149,101,255,.15);
+      background: linear-gradient(90deg,rgba(149,101,255,.22),rgba(232,121,249,.07));
+    }
+
+    .sidebar-bottom { margin-top: auto; }
+    .free-card {
+      margin: 22px 0;
+      padding: 17px;
+      border: 1px solid rgba(149,101,255,.22);
+      border-radius: 15px;
+      background: linear-gradient(135deg,rgba(149,101,255,.15),rgba(232,121,249,.06));
+    }
+    .free-card h3 { margin: 0 0 8px; font-size: 13px; }
+    .free-card p { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.7; }
+
+    .user-profile {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 14px 5px 5px;
+      border-top: 1px solid var(--border);
+    }
+    .avatar, .top-avatar {
+      width: 38px;
+      height: 38px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      border-radius: 50%;
+      background: linear-gradient(135deg,var(--purple),var(--pink));
+      color: white;
+      font-weight: 800;
+    }
+    .user-info { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+    .user-info strong { overflow: hidden; color: white; font-size: 11px; text-overflow: ellipsis; }
+    .user-info small { color: #c1a6ff; font-size: 10px; }
+    .logout-button {
+      margin-left: auto;
+      padding: 7px;
+      border: 0;
+      background: transparent;
+      color: white;
+      cursor: pointer;
+      font-size: 19px;
+    }
+
+    .main-content { flex: 1; min-width: 0; padding: 30px clamp(18px,4vw,58px); }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 15px;
+      margin-bottom: 27px;
+    }
+    .breadcrumb { margin: 0; color: var(--muted); font-size: 10px; }
+    .topbar h2 { margin: 7px 0 0; font-size: 21px; }
+    .topbar-actions { display: flex; align-items: center; gap: 10px; }
+
+    button, .primary-button, .secondary-button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 12px 16px;
+      border: 0;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 11px;
+      font-weight: 700;
+      transition: transform .2s, opacity .2s, border-color .2s;
+    }
+    button:hover, .primary-button:hover, .secondary-button:hover { transform: translateY(-1px); }
+    button:focus-visible, a:focus-visible, input:focus-visible {
+      outline: 2px solid var(--pink);
+      outline-offset: 3px;
+    }
+    .primary-button {
+      color: white;
+      background: linear-gradient(110deg,#8055ed,#b45cf4);
+      box-shadow: 0 6px 22px rgba(149,101,255,.2);
+    }
+    .secondary-button, .icon-button {
+      color: white;
+      border: 1px solid var(--border);
+      background: var(--panel-light);
+    }
+    .icon-button { width: 38px; height: 38px; padding: 0; }
+
+    .welcome-section {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 285px;
+      overflow: hidden;
+      padding: clamp(25px,4vw,46px);
+      border: 1px solid rgba(149,101,255,.24);
+      border-radius: 23px;
+      background:
+        radial-gradient(circle at 85% 20%,rgba(232,121,249,.2),transparent 35%),
+        radial-gradient(circle at 70% 100%,rgba(109,76,255,.2),transparent 40%),
+        linear-gradient(120deg,#19152d,#211532);
+    }
+    .welcome-content { position: relative; z-index: 1; max-width: 620px; }
+    .welcome-tag {
+      display: inline-block;
+      padding: 8px 12px;
+      border: 1px solid rgba(149,101,255,.25);
+      border-radius: 30px;
+      background: rgba(149,101,255,.15);
+      color: #d3baff;
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: 1px;
+    }
+    .welcome-section h1 {
+      margin: 19px 0 12px;
+      font-size: clamp(30px,4vw,47px);
+      line-height: 1.15;
+      letter-spacing: -1.5px;
+    }
+    .welcome-section h1 span {
+      color: #d2a4ff;
+      background: linear-gradient(90deg,#b69aff,#f0a3ff);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .welcome-section p {
+      max-width: 490px;
+      color: #c1bbd3;
+      font-size: 12px;
+      line-height: 1.8;
+    }
+    .welcome-section .primary-button { margin-top: 12px; }
+    .welcome-decoration {
+      width: 190px;
+      height: 190px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      margin: 15px;
+      border-radius: 50%;
+      background: radial-gradient(circle,rgba(232,121,249,.25),rgba(149,101,255,.08),transparent 70%);
+    }
+    .decoration-symbol {
+      color: #d7baff;
+      font-size: 100px;
+      text-shadow: 0 0 45px #a855f7;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4,minmax(0,1fr));
+      gap: 14px;
+      margin: 24px 0 38px;
+    }
+    .stat-card {
+      padding: 19px;
+      border: 1px solid var(--border);
+      border-radius: 15px;
+      background: var(--panel);
+    }
+    .stat-icon, .creation-icon {
+      width: 40px;
+      height: 40px;
+      display: grid;
+      place-items: center;
+      border-radius: 12px;
+      background: rgba(149,101,255,.16);
+      color: #d4baff;
+      font-size: 20px;
+    }
+    .stat-card p { margin: 13px 0 5px; color: var(--muted); font-size: 10px; }
+    .stat-card h2 { margin: 5px 0; font-size: 27px; }
+    .stat-card small { color: #817b99; font-size: 9px; }
+
+    .section-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 17px;
+    }
+    .section-heading h2 { margin: 0 0 6px; font-size: 17px; }
+    .section-heading p { margin: 0; color: var(--muted); font-size: 10px; }
+
+    .creation-grid {
+      display: grid;
+      grid-template-columns: repeat(4,minmax(0,1fr));
+      gap: 14px;
+    }
+    .creation-card {
+      display: block;
+      min-height: 175px;
+      padding: 21px;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      background: var(--panel);
+      transition: .2s ease;
+    }
+    .creation-card:hover {
+      transform: translateY(-4px);
+      border-color: var(--purple);
+      background: var(--panel-light);
+    }
+    .creation-card h3 { margin: 16px 0 7px; font-size: 14px; }
+    .creation-card p { min-height: 34px; color: var(--muted); font-size: 10px; line-height: 1.6; }
+    .creation-card > span { color: #bd9cff; font-size: 10px; font-weight: 700; }
+
+    .projects-section { margin-top: 39px; }
+    .view-all { color: #bd9cff; font-size: 10px; font-weight: 700; }
+    .projects-container {
+      min-height: 145px;
+      padding: 20px;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      background: var(--panel);
+    }
+    .empty-projects { padding: 16px; text-align: center; }
+    .empty-icon { color: #b69aff; font-size: 35px; }
+    .empty-projects h3 { font-size: 13px; }
+    .empty-projects p { color: var(--muted); font-size: 10px; }
+
+    .project-list { display: grid; gap: 10px; }
+    .project-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 13px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: rgba(255,255,255,.02);
+    }
+    .project-item-icon {
+      width: 38px;
+      height: 38px;
+      display: grid;
+      place-items: center;
+      border-radius: 10px;
+      background: rgba(149,101,255,.15);
+      color: #d4baff;
+    }
+    .project-item-info { min-width: 0; flex: 1; }
+    .project-item-info strong { display: block; overflow: hidden; font-size: 11px; text-overflow: ellipsis; }
+    .project-item-info small { display: block; margin-top: 4px; color: var(--muted); font-size: 9px; }
+    .project-open { color: #c7a8ff; font-size: 10px; }
+
+    .footer {
+      padding: 28px 0 10px;
+      color: #77718e;
+      font-size: 9px;
+      line-height: 1.8;
+      text-align: center;
+    }
+
+    .auth-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      display: grid;
+      place-items: center;
+      padding: 18px;
+      background: rgba(0,0,0,.78);
+      backdrop-filter: blur(8px);
+    }
+    .auth-modal[hidden], form[hidden] { display: none !important; }
+    .auth-modal-content {
+      position: relative;
+      width: 100%;
+      max-width: 420px;
+      padding: 30px;
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      background: #171426;
+      box-shadow: 0 25px 90px rgba(0,0,0,.45);
+    }
+    .auth-logo { margin-bottom: 20px; }
+    .auth-modal-content h2 { margin: 0 0 8px; font-size: 22px; }
+    .auth-modal-content > p { color: var(--muted); font-size: 11px; line-height: 1.7; }
+    .auth-modal-content label { display: block; margin: 16px 0 7px; font-size: 10px; }
+    .auth-modal-content input {
+      width: 100%;
+      padding: 13px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      outline: none;
+      background: #0e0c18;
+      color: white;
+      font-size: 12px;
+    }
+    .auth-modal-content input:focus { border-color: var(--purple); }
+    .auth-submit { width: 100%; margin-top: 20px; }
+    .close-modal {
+      position: absolute;
+      top: 10px;
+      right: 12px;
+      padding: 5px 9px;
+      background: transparent;
+      color: white;
+      font-size: 24px;
+    }
+    .auth-switch { margin-top: 18px; color: var(--muted); font-size: 10px; text-align: center; }
+    .auth-switch button { padding: 5px; background: transparent; color: #bd9cff; }
+    #authMessage { min-height: 16px; }
+    .toast {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      z-index: 1200;
+      max-width: min(360px,calc(100vw - 40px));
+      padding: 13px 17px;
+      border: 1px solid rgba(149,101,255,.35);
+      border-radius: 12px;
+      background: #211a35;
+      color: white;
+      font-size: 11px;
+      box-shadow: 0 12px 35px rgba(0,0,0,.35);
+    }
+    .toast[hidden] { display: none; }
+
+    @media (max-width: 1050px) {
+      .stats-grid, .creation-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+      .welcome-decoration { width: 130px; }
+      .decoration-symbol { font-size: 75px; }
+    }
+    @media (max-width: 700px) {
+      .sidebar { width: 72px; min-width: 72px; padding: 17px 7px; }
+      .sidebar .logo { justify-content: center; margin: 0 0 28px; }
+      .sidebar .logo > span:last-child, .nav-label,
+      .nav-link:not(.active), .free-card, .user-info { display: none; }
+      .nav-link { justify-content: center; padding: 13px 5px; font-size: 0; }
+      .nav-link span { margin: 0; font-size: 19px; }
+      .user-profile { justify-content: center; flex-wrap: wrap; }
+      .logout-button { margin: 0; }
+      .main-content { padding: 20px 14px; }
+      .welcome-section { min-height: 260px; padding: 24px; }
+      .welcome-decoration { display: none; }
+      .topbar { align-items: flex-start; }
+      .topbar-actions { flex-wrap: wrap; justify-content: flex-end; }
+    }
+    @media (max-width: 430px) {
+      .stats-grid, .creation-grid { gap: 9px; }
+      .stat-card, .creation-card { padding: 13px; }
+      .welcome-section h1 { font-size: 28px; }
+      .topbar h2 { font-size: 17px; }
+      .auth-button { padding: 9px; }
+      .top-avatar { display: none; }
+    }
+  </style>
 </head>
 
 <body>
 <div class="app-container">
-
-    <aside class="sidebar">
-        <div class="logo">
-            <span class="logo-icon">M</span>
-            <span>MangaVerse <strong>AI</strong></span>
-        </div>
-
-        <nav class="navigation">
-            <p class="nav-label">MENU PRINCIPAL</p>
-
-            <a href="index.html" class="nav-link active">
-                <span>⌂</span> Tableau de bord
-            </a>
-
-            <a href="studio.html" class="nav-link">
-                <span>✦</span> Studio de création
-            </a>
-
-            <a href="characters.html" class="nav-link">
-                <span>♙</span> Personnages
-            </a>
-
-            <a href="world.html" class="nav-link">
-                <span>◎</span> Univers
-            </a>
-
-            <a href="story.html" class="nav-link">
-                <span>▤</span> Histoires
-            </a>
-
-            <a href="chapters.html" class="nav-link">
-                <span>▣</span> Chapitres
-            </a>
-
-            <a href="storyboard.html" class="nav-link">
-                <span>▦</span> Storyboard
-            </a>
-
-            <p class="nav-label">PERSONNEL</p>
-
-            <a href="settings.html" class="nav-link">
-                <span>⚙</span> Paramètres
-            </a>
-        </nav>
-
-        <div class="sidebar-bottom">
-            <div class="free-card">
-                <h3>✦ MangaVerse AI</h3>
-                <p>Ton espace créatif est accessible gratuitement. Imagine, crée et raconte sans abonnement.</p>
-            </div>
-
-            <div class="user-profile">
-                <div class="avatar" id="userAvatar">U</div>
-
-                <div class="user-info">
-                    <strong id="sidebarUsername">Mon compte</strong>
-                    <small id="sidebarPlan">Accès gratuit</small>
-                </div>
-
-                <button
-                    type="button"
-                    id="logoutBtn"
-                    class="logout-button"
-                    hidden
-                    aria-label="Se déconnecter"
-                    title="Se déconnecter">
-                    ↪
-                </button>
-            </div>
-        </div>
-    </aside>
-
-    <main class="main-content">
-
-        <header class="topbar">
-            <div>
-                <p class="breadcrumb">MangaVerse AI / Accueil</p>
-                <h2>Tableau de bord</h2>
-            </div>
-
-            <div class="topbar-actions">
-                <button class="icon-button" type="button"
-                    id="notificationsBtn" aria-label="Notifications">♧</button>
-
-                <div class="top-avatar" id="topAvatar">U</div>
-
-                <button type="button" id="openLoginBtn"
-                    class="secondary-button auth-button">Connexion</button>
-
-                <button type="button" id="openRegisterBtn"
-                    class="primary-button auth-button">S'inscrire</button>
-            </div>
-        </header>
-
-        <section class="welcome-section">
-            <div class="welcome-content">
-                <span class="welcome-tag">✦ TON UNIVERS CRÉATIF</span>
-
-                <h1>Donne vie à ton <span>imagination.</span></h1>
-
-                <p>
-                    Crée des mangas, invente des personnages,
-                    construis des univers et raconte tes propres histoires
-                    avec l'intelligence artificielle.
-                </p>
-
-                <a href="studio.html" class="primary-button">
-                    + Créer un projet
-                </a>
-            </div>
-
-            <div class="welcome-decoration">
-                <div class="decoration-symbol">漫</div>
-            </div>
-        </section>
-
-        <section class="stats-grid">
-            <article class="stat-card">
-                <div class="stat-icon">▣</div>
-                <p>Projets créés</p>
-                <h2 id="projectCount">0</h2>
-                <small>Tous tes projets</small>
-            </article>
-
-            <article class="stat-card">
-                <div class="stat-icon">♙</div>
-                <p>Personnages</p>
-                <h2 id="characterCount">0</h2>
-                <small>Personnages enregistrés</small>
-            </article>
-
-            <article class="stat-card">
-                <div class="stat-icon">▤</div>
-                <p>Histoires</p>
-                <h2 id="storyCount">0</h2>
-                <small>Histoires créées</small>
-            </article>
-
-            <article class="stat-card">
-                <div class="stat-icon">✦</div>
-                <p>Formats disponibles</p>
-                <h2>04</h2>
-                <small>Manga, livre, film et série</small>
-            </article>
-        </section>
-
-        <section class="creation-section">
-            <div class="section-heading">
-                <div>
-                    <h2>Que souhaites-tu créer ?</h2>
-                    <p>Choisis un format pour commencer ton projet.</p>
-                </div>
-            </div>
-
-            <div class="creation-grid">
-                <a href="studio.html?type=manga" class="creation-card">
-                    <div class="creation-icon">漫</div>
-                    <h3>Manga</h3>
-                    <p>Crée ton propre manga et ses chapitres.</p>
-                    <span>Commencer →</span>
-                </a>
-
-                <a href="studio.html?type=book" class="creation-card">
-                    <div class="creation-icon">▤</div>
-                    <h3>Livre</h3>
-                    <p>Écris et organise ton prochain livre.</p>
-                    <span>Commencer →</span>
-                </a>
-
-                <a href="studio.html?type=film" class="creation-card">
-                    <div class="creation-icon">▶</div>
-                    <h3>Film</h3>
-                    <p>Imagine un film avec tes propres personnages.</p>
-                    <span>Commencer →</span>
-                </a>
-
-                <a href="studio.html?type=series" class="creation-card">
-                    <div class="creation-icon">▣</div>
-                    <h3>Série</h3>
-                    <p>Construis une série et ses épisodes.</p>
-                    <span>Commencer →</span>
-                </a>
-            </div>
-        </section>
-
-        <section class="projects-section">
-            <div class="section-heading">
-                <div>
-                    <h2>Mes projets récents</h2>
-                    <p>Retrouve les créations sur lesquelles tu travailles.</p>
-                </div>
-
-                <a href="studio.html" class="view-all">Voir tout →</a>
-            </div>
-
-            <div id="projectsContainer" class="projects-container">
-                <div class="empty-projects">
-                    <div class="empty-icon">✧</div>
-                    <h3>Aucun projet pour le moment</h3>
-                    <p>Ton prochain grand univers commence ici.</p>
-
-                    <a href="studio.html" class="secondary-button">
-                        Créer mon premier projet
-                    </a>
-                </div>
-            </div>
-        </section>
-
-        <footer class="footer">
-            <p>© 2026 MangaVerse AI — Imagine. Crée. Raconte.</p>
-            <p>Plateforme créative accessible gratuitement.</p>
-        </footer>
-
-    </main>
-</div>
-
-<!-- AUTHENTIFICATION -->
-<div id="authModal" class="auth-modal" hidden
-    role="dialog" aria-modal="true" aria-labelledby="authTitle">
-
-    <div class="auth-modal-content">
-
-        <button type="button" id="closeAuthBtn"
-            class="close-modal" aria-label="Fermer">×</button>
-
-        <div class="auth-logo">
-            <span class="logo-icon">M</span>
-            <span>MangaVerse <strong>AI</strong></span>
-        </div>
-
-        <h2 id="authTitle">Bienvenue !</h2>
-
-        <p id="authDescription">
-            Connecte-toi pour retrouver tes créations.
-        </p>
-
-        <form id="registerForm" hidden>
-            <label for="registerUsername">Nom d'utilisateur</label>
-            <input type="text" id="registerUsername"
-                name="username" placeholder="Ton nom"
-                minlength="3" maxlength="30"
-                autocomplete="username" required>
-
-            <label for="registerEmail">Adresse e-mail</label>
-            <input type="email" id="registerEmail"
-                name="email" placeholder="exemple@email.com"
-                autocomplete="email" required>
-
-            <label for="registerPassword">Mot de passe</label>
-            <input type="password" id="registerPassword"
-                name="password" placeholder="12 caractères minimum"
-                minlength="12" autocomplete="new-password" required>
-
-            <button type="submit"
-                class="primary-button auth-submit">
-                Créer mon compte
-            </button>
-        </form>
-
-        <form id="loginForm" hidden>
-            <label for="loginEmail">Adresse e-mail</label>
-            <input type="email" id="loginEmail"
-                name="email" placeholder="exemple@email.com"
-                autocomplete="email" required>
-
-            <label for="loginPassword">Mot de passe</label>
-            <input type="password" id="loginPassword"
-                name="password" placeholder="Ton mot de passe"
-                autocomplete="current-password" required>
-
-            <button type="submit"
-                class="primary-button auth-submit">
-                Se connecter
-            </button>
-        </form>
-
-        <p id="authMessage" role="status" aria-live="polite"></p>
-
-        <div class="auth-switch">
-            <span id="authSwitchText">
-                Tu n'as pas encore de compte ?
-            </span>
-
-            <button type="button" id="authSwitchBtn">
-                S'inscrire
-            </button>
-        </div>
+  <aside class="sidebar">
+    <div class="logo">
+      <span class="logo-icon">M</span>
+      <span>MangaVerse <strong>AI</strong></span>
     </div>
+
+    <nav class="navigation" aria-label="Navigation principale">
+      <p class="nav-label">MENU PRINCIPAL</p>
+      <a href="index.html" class="nav-link active"><span>⌂</span> Tableau de bord</a>
+      <a href="studio.html" class="nav-link"><span>✦</span> Studio de création</a>
+      <a href="characters.html" class="nav-link"><span>♙</span> Personnages</a>
+      <a href="world.html" class="nav-link"><span>◎</span> Univers</a>
+      <a href="story.html" class="nav-link"><span>▤</span> Histoires</a>
+      <a href="chapters.html" class="nav-link"><span>▣</span> Chapitres</a>
+      <a href="storyboard.html" class="nav-link"><span>▦</span> Storyboard</a>
+
+      <p class="nav-label">PERSONNEL</p>
+      <a href="settings.html" class="nav-link"><span>⚙</span> Paramètres</a>
+    </nav>
+
+    <div class="sidebar-bottom">
+      <div class="free-card">
+        <h3>✦ Création libre</h3>
+        <p>Ton espace créatif est accessible gratuitement. Imagine, crée et raconte sans abonnement.</p>
+      </div>
+
+      <div class="user-profile">
+        <div class="avatar" id="userAvatar">U</div>
+        <div class="user-info">
+          <strong id="sidebarUsername">Mon compte</strong>
+          <small id="sidebarPlan">Accès gratuit</small>
+        </div>
+        <button type="button" id="logoutBtn" class="logout-button"
+          hidden aria-label="Se déconnecter" title="Se déconnecter">↪</button>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main-content">
+    <header class="topbar">
+      <div>
+        <p class="breadcrumb">MangaVerse AI / Accueil</p>
+        <h2>Tableau de bord</h2>
+      </div>
+      <div class="topbar-actions">
+        <button class="icon-button" type="button" id="notificationsBtn"
+          aria-label="Notifications" title="Notifications">♧</button>
+        <div class="top-avatar" id="topAvatar">U</div>
+        <button type="button" id="openLoginBtn" class="secondary-button auth-button">Connexion</button>
+        <button type="button" id="openRegisterBtn" class="primary-button auth-button">S'inscrire</button>
+      </div>
+    </header>
+
+    <section class="welcome-section">
+      <div class="welcome-content">
+        <span class="welcome-tag">✦ TON UNIVERS CRÉATIF</span>
+        <h1>Donne vie à ton <span>imagination.</span></h1>
+        <p>Crée des mangas, invente des personnages, construis des univers et raconte tes propres histoires avec l'intelligence artificielle.</p>
+        <a href="studio.html" class="primary-button">＋ Créer un projet</a>
+      </div>
+      <div class="welcome-decoration" aria-hidden="true">
+        <div class="decoration-symbol">漫</div>
+      </div>
+    </section>
+
+    <section class="stats-grid" aria-label="Statistiques">
+      <article class="stat-card">
+        <div class="stat-icon">▣</div>
+        <p>Projets créés</p>
+        <h2 id="projectCount">0</h2>
+        <small>Tous tes projets</small>
+      </article>
+      <article class="stat-card">
+        <div class="stat-icon">♙</div>
+        <p>Personnages</p>
+        <h2 id="characterCount">0</h2>
+        <small>Personnages enregistrés</small>
+      </article>
+      <article class="stat-card">
+        <div class="stat-icon">▤</div>
+        <p>Histoires</p>
+        <h2 id="storyCount">0</h2>
+        <small>Histoires créées</small>
+      </article>
+      <article class="stat-card">
+        <div class="stat-icon">✦</div>
+        <p>Formats disponibles</p>
+        <h2>04</h2>
+        <small>Manga, livre, film et série</small>
+      </article>
+    </section>
+
+    <section class="creation-section">
+      <div class="section-heading">
+        <div>
+          <h2>Que souhaites-tu créer ?</h2>
+          <p>Choisis un format pour commencer ton projet.</p>
+        </div>
+      </div>
+
+      <div class="creation-grid">
+        <a href="studio.html?type=manga" class="creation-card">
+          <div class="creation-icon">漫</div>
+          <h3>Manga</h3>
+          <p>Crée ton propre manga et ses chapitres.</p>
+          <span>Commencer →</span>
+        </a>
+        <a href="studio.html?type=book" class="creation-card">
+          <div class="creation-icon">▤</div>
+          <h3>Livre</h3>
+          <p>Écris et organise ton prochain livre.</p>
+          <span>Commencer →</span>
+        </a>
+        <a href="studio.html?type=film" class="creation-card">
+          <div class="creation-icon">▶</div>
+          <h3>Film</h3>
+          <p>Imagine un film avec tes propres personnages.</p>
+          <span>Commencer →</span>
+        </a>
+        <a href="studio.html?type=series" class="creation-card">
+          <div class="creation-icon">▣</div>
+          <h3>Série</h3>
+          <p>Construis une série et ses épisodes.</p>
+          <span>Commencer →</span>
+        </a>
+      </div>
+    </section>
+
+    <section class="projects-section">
+      <div class="section-heading">
+        <div>
+          <h2>Mes projets récents</h2>
+          <p>Retrouve les créations sur lesquelles tu travailles.</p>
+        </div>
+        <a href="studio.html" class="view-all">Voir tout →</a>
+      </div>
+
+      <div id="projectsContainer" class="projects-container">
+        <div class="empty-projects">
+          <div class="empty-icon">✧</div>
+          <h3>Aucun projet pour le moment</h3>
+          <p>Ton prochain grand univers commence ici.</p>
+          <a href="studio.html" class="secondary-button">Créer mon premier projet</a>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <p>© 2026 MangaVerse AI — Imagine. Crée. Raconte.</p>
+      <p>Plateforme créative accessible gratuitement.</p>
+    </footer>
+  </main>
 </div>
 
+<div id="authModal" class="auth-modal" hidden
+  role="dialog" aria-modal="true" aria-labelledby="authTitle">
+  <div class="auth-modal-content">
+    <button type="button" id="closeAuthBtn" class="close-modal"
+      aria-label="Fermer">×</button>
+
+    <div class="auth-logo">
+      <span class="logo-icon">M</span>
+      <span>MangaVerse <strong>AI</strong></span>
+    </div>
+
+    <h2 id="authTitle">Bienvenue !</h2>
+    <p id="authDescription">Connecte-toi pour retrouver tes créations.</p>
+
+    <form id="registerForm" hidden>
+      <label for="registerUsername">Nom d'utilisateur</label>
+      <input type="text" id="registerUsername" name="username"
+        placeholder="Ton nom" minlength="3" maxlength="30"
+        autocomplete="username" required>
+
+      <label for="registerEmail">Adresse e-mail</label>
+      <input type="email" id="registerEmail" name="email"
+        placeholder="exemple@email.com" autocomplete="email" required>
+
+      <label for="registerPassword">Mot de passe</label>
+      <input type="password" id="registerPassword" name="password"
+        placeholder="12 caractères minimum" minlength="12"
+        autocomplete="new-password" required>
+
+      <button type="submit" class="primary-button auth-submit">Créer mon compte</button>
+    </form>
+
+    <form id="loginForm" hidden>
+      <label for="loginEmail">Adresse e-mail</label>
+      <input type="email" id="loginEmail" name="email"
+        placeholder="exemple@email.com" autocomplete="email" required>
+
+      <label for="loginPassword">Mot de passe</label>
+      <input type="password" id="loginPassword" name="password"
+        placeholder="Ton mot de passe" autocomplete="current-password" required>
+
+      <button type="submit" class="primary-button auth-submit">Se connecter</button>
+    </form>
+
+    <p id="authMessage" role="status" aria-live="polite"></p>
+
+    <div class="auth-switch">
+      <span id="authSwitchText">Tu n'as pas encore de compte ?</span>
+      <button type="button" id="authSwitchBtn">S'inscrire</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 </body>
 </html>
